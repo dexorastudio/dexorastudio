@@ -111,6 +111,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [checkingConfig, setCheckingConfig] = useState(true);
   const [supabaseReady, setSupabaseReady] = useState(true);
+  const [configError, setConfigError] = useState<string | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -141,14 +142,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const checkAuthStatus = useCallback(async () => {
     setCheckingConfig(true);
+    setConfigError(null);
     try {
       const res = await fetch('/api/admin/auth-status');
-      const data = (await res.json()) as {
+      const contentType = res.headers.get('content-type') || '';
+      const rawText = await res.text();
+
+      let data: {
+        ok?: boolean;
         supabaseConfigured?: boolean;
-      };
-      setSupabaseReady(Boolean(data.supabaseConfigured));
+        error?: string;
+      } | null = null;
+      if (rawText && contentType.includes('application/json')) {
+        try {
+          data = JSON.parse(rawText) as {
+            ok?: boolean;
+            supabaseConfigured?: boolean;
+            error?: string;
+          };
+        } catch {
+          data = null;
+        }
+      }
+
+      if (!res.ok || !data || typeof data.supabaseConfigured !== 'boolean') {
+        setConfigError(
+          data?.error ||
+            `Admin authentication API returned HTTP ${res.status} (${contentType.includes('application/json') ? 'unexpected payload' : 'non-JSON response'}). Check Vercel API routing or server logs.`,
+        );
+        return;
+      }
+
+      setSupabaseReady(data.supabaseConfigured);
     } catch {
-      setSupabaseReady(false);
+      setConfigError(
+        'Unable to reach the admin authentication API (/api/admin/auth-status). Check your network connection or backend deployment.',
+      );
     } finally {
       setCheckingConfig(false);
     }
@@ -260,14 +289,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmedEmail, password }),
       });
-      const data = (await res.json()) as {
+      const contentType = res.headers.get('content-type') || '';
+      const rawText = await res.text();
+      let data: {
         ok?: boolean;
         token?: string;
         user?: AdminUser;
         error?: string;
-      };
+      } | null = null;
+      if (rawText && contentType.includes('application/json')) {
+        try {
+          data = JSON.parse(rawText) as {
+            ok?: boolean;
+            token?: string;
+            user?: AdminUser;
+            error?: string;
+          };
+        } catch {
+          data = null;
+        }
+      }
+
+      if (!data) {
+        setAuthError(
+          `Authentication API returned HTTP ${res.status} (non-JSON response). Verify Vercel API routing and server logs.`,
+        );
+        return;
+      }
+
       if (!res.ok || !data.ok || !data.token || !data.user) {
-        setAuthError(data.error || 'Authentication failed.');
+        setAuthError(data.error || `Authentication failed (HTTP ${res.status}).`);
         return;
       }
       setPassword('');
@@ -276,7 +327,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setToken(data.token);
       onRedirectAdminPath('/admin');
     } catch {
-      setAuthError('Network error during Supabase authentication.');
+      setAuthError(
+        'Unable to reach /api/admin/login. Check your network connection or backend deployment.',
+      );
     } finally {
       setAuthSubmitting(false);
     }
@@ -408,7 +461,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             statuses.
           </p>
 
-          {!checkingConfig && !supabaseReady && (
+          {!checkingConfig && configError && (
+            <div className="mt-4 rounded-lg bg-[#FF7138]/20 border border-[#171923] p-3 text-xs text-[#171923]">
+              <p className="font-semibold">Backend Connection Error</p>
+              <p className="mt-1">{configError}</p>
+            </div>
+          )}
+
+          {!checkingConfig && !configError && !supabaseReady && (
             <div className="mt-4 rounded-lg bg-[#FFE58A] border border-[#171923] p-3 text-xs text-[#171923]">
               Supabase server credentials (<span className="font-mono">SUPABASE_URL</span>{' '}
               and <span className="font-mono">SUPABASE_SERVICE_ROLE_KEY</span>) must be

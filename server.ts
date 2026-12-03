@@ -1374,6 +1374,15 @@ export function createApiApp(): express.Express {
     },
   );
 
+  // Unmatched /api/* JSON 404 handler so API routes never emit HTML
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({
+      ok: false,
+      code: 'NOT_FOUND',
+      error: 'API endpoint not found.',
+    });
+  });
+
   // Global /api JSON error middleware so unexpected errors never emit HTML
   app.use(
     '/api',
