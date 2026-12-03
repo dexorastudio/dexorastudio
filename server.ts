@@ -968,32 +968,47 @@ export function createApiApp(): express.Express {
 
   // 3. Admin Authentication Endpoints (Supabase Auth + Role Authorization)
   app.get('/api/admin/auth-status', async (req: Request, res: Response) => {
-    const supabase = getSupabaseAdmin();
-    const allowlistCount = parseAdminEmailsAllowlist().length;
+    try {
+      const supabase = getSupabaseAdmin();
+      const allowlistCount = parseAdminEmailsAllowlist().length;
 
-    let authenticated = false;
-    let user: { id: string; email: string; role: string } | null = null;
+      let authenticated = false;
+      let user: { id: string; email: string; role: string } | null = null;
 
-    if (req.headers.authorization?.startsWith('Bearer ')) {
-      const authResult = await authenticateAdminBearerToken(req);
-      if (authResult.ok) {
-        authenticated = true;
-        user = {
-          id: authResult.admin.id,
-          email: authResult.admin.email,
-          role: authResult.admin.role,
-        };
+      if (req.headers.authorization?.startsWith('Bearer ')) {
+        const authResult = await authenticateAdminBearerToken(req);
+        if (authResult.ok) {
+          authenticated = true;
+          user = {
+            id: authResult.admin.id,
+            email: authResult.admin.email,
+            role: authResult.admin.role,
+          };
+        }
       }
-    }
 
-    res.json({
-      ok: true,
-      authenticated,
-      authProvider: 'supabase',
-      supabaseConfigured: Boolean(supabase),
-      adminAllowlistConfigured: allowlistCount > 0,
-      user,
-    });
+      res.json({
+        ok: true,
+        authenticated,
+        authProvider: 'supabase',
+        supabaseConfigured: Boolean(supabase),
+        adminAllowlistConfigured: allowlistCount > 0,
+        user,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to check admin auth status.';
+      console.error('[DEXORA][ADMIN] /api/admin/auth-status error:', {
+        message,
+      });
+      res.status(500).json({
+        ok: false,
+        code: 'AUTH_STATUS_ERROR',
+        error: 'Unable to verify authentication configuration.',
+      });
+    }
   });
 
   app.post('/api/admin/login', async (req: Request, res: Response) => {
