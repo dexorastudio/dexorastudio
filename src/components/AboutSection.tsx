@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AGENCY_CONFIG } from '../config/agency';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+import { ABOUT_CONTENT } from '../config/agency';
 import { About3DScene } from './About3DScene';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,132 +13,115 @@ export const AboutSection: React.FC = () => {
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.about-reveal', {
+        y: 28,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+    }, sectionRef);
 
-    const mm = gsap.matchMedia();
-
-    mm.add(
-      '(prefers-reduced-motion: no-preference)',
-      () => {
-        gsap.from('.about-reveal', {
-          y: 22,
-          opacity: 0,
-          duration: 0.7,
-          stagger: 0.09,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.about-copy-col',
-            start: 'top 88%',
-            once: true,
-          },
-        });
-
-        gsap.from('.about-visual-frame', {
-          y: 26,
-          scale: 0.97,
-          opacity: 0,
-          duration: 0.8,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.about-visual-frame',
-            start: 'top 90%',
-            once: true,
-          },
-        });
-
-        ScrollTrigger.refresh();
-      },
-      sectionRef
-    );
-
-    mm.add(
-      '(min-width: 768px) and (prefers-reduced-motion: no-preference)',
-      () => {
-        gsap.fromTo(
-          '.about-visual-parallax',
-          { y: -14 },
-          {
-            y: 14,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.65,
-            },
-          }
-        );
-      },
-      sectionRef
-    );
-
-    return () => mm.revert();
+    return () => ctx.revert();
   }, [reducedMotion]);
 
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative py-20 sm:py-28 lg:py-32 bg-[#050505] overflow-x-clip"
+      className="relative py-20 sm:py-28 px-4 sm:px-8 border-b-[1.5px] border-[#171923] overflow-hidden"
     >
       <div
         aria-hidden="true"
-        className="platinum-divider absolute top-0 inset-x-0"
+        className="absolute inset-0 z-0 bg-dot-butter pointer-events-none"
       />
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="about-reveal flex flex-wrap items-center justify-between gap-3 border-b border-[#171923]/25 pb-3 mb-10 font-mono text-[11px] uppercase tracking-[0.16em] text-[#171923]">
+          <span>04 / ABOUT DEXORA STUDIO</span>
+          <span>STORY · VISION · PHILOSOPHY · EDGE</span>
+        </div>
 
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-12 lg:gap-10">
-          {/* Left 3D Geometric Composition */}
-          <div className="about-visual-parallax lg:col-span-5 order-2 lg:order-1 will-change-transform">
-            <div className="about-visual-frame relative rounded-sm bg-[#111111]/60 border border-[#D4D4D8]/12 p-4 sm:p-6">
-              <About3DScene />
-              <div className="mt-4 pt-4 border-t border-[#D4D4D8]/10 flex items-center justify-between gap-4 text-xs text-[#96969E]">
-                <span>{AGENCY_CONFIG.name}</span>
-                <span className="text-[#C9A96E]">Digital Agency</span>
+        <h2 className="about-reveal font-display font-extrabold uppercase text-[clamp(2.2rem,5.4vw,4.6rem)] leading-[0.96] tracking-[-0.03em] text-[#171923] max-w-4xl">
+          {ABOUT_CONTENT.headline}
+        </h2>
+
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: Story, Vision, Philosophy + Interactive 3D Totem */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="about-reveal neo-card rounded-2xl bg-[#FFFFFF] p-6 sm:p-7">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2455E8]">
+                OUR STORY
+              </p>
+              <p className="mt-3 text-base text-[#171923] leading-relaxed">
+                {ABOUT_CONTENT.story}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="about-reveal neo-card rounded-2xl bg-[#F7F3E9] p-6">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FF7138]">
+                  OUR VISION
+                </p>
+                <p className="mt-2.5 text-sm text-[#171923] leading-relaxed">
+                  {ABOUT_CONTENT.vision}
+                </p>
               </div>
+
+              <div className="about-reveal neo-card rounded-2xl bg-[#171923] text-[#F7F3E9] p-6">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FFE58A]">
+                  OUR PHILOSOPHY
+                </p>
+                <p className="mt-2.5 text-sm text-[#F7F3E9]/90 leading-relaxed">
+                  {ABOUT_CONTENT.philosophy}
+                </p>
+              </div>
+            </div>
+
+            <div className="about-reveal rounded-2xl border-[1.5px] border-[#171923] bg-[#F7F3E9] shadow-[6px_6px_0px_#171923] overflow-hidden h-[290px] sm:h-[320px] relative">
+              <div className="absolute top-3 left-4 z-10 font-mono text-[10px] uppercase tracking-[0.15em] text-[#464B5E]">
+                FIG. 04 / MODULAR TOTEM
+              </div>
+              <About3DScene />
             </div>
           </div>
 
-          {/* Right Editorial Copy */}
-          <div className="about-copy-col lg:col-span-7 order-1 lg:order-2 lg:pl-6">
-            <p className="about-reveal text-xs font-medium tracking-[0.22em] text-[#C9A96E] mb-4">
-              ABOUT DEXORA STUDIO
-            </p>
-
-            <h2
-              className="about-reveal font-display font-semibold tracking-[-0.02em] leading-[1.1] text-[#F5F1E8] max-w-xl"
-              style={{ fontSize: 'clamp(1.85rem, 3.4vw, 3rem)' }}
-            >
-              WE TURN IDEAS INTO DIGITAL REALITY.
-            </h2>
-
-            <p className="about-reveal mt-6 text-base sm:text-lg leading-relaxed text-[#D4D4D8]/90 max-w-2xl">
-              {AGENCY_CONFIG.description}
-            </p>
-
-            <p className="about-reveal mt-5 text-base leading-relaxed text-[#96969E] max-w-2xl">
-              Our approach combines creativity, precision, and modern technology
-              to create digital experiences that feel meaningful, memorable, and
-              effortless to use.
-            </p>
-
-            <div className="about-reveal mt-8 pt-6 border-t border-[#D4D4D8]/12 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <p className="text-xs tracking-[0.16em] text-[#C9A96E] mb-1.5">
-                  ENGAGEMENT
-                </p>
-                <p className="text-sm text-[#F5F1E8]/90 leading-relaxed">
-                  {AGENCY_CONFIG.pricingModel}
-                </p>
+          {/* Right: Why Choose Us 4 Pillars */}
+          <div className="lg:col-span-6">
+            <div className="about-reveal rounded-2xl bg-[#F7F3E9] border-[1.5px] border-[#171923] shadow-[8px_8px_0px_#171923] p-6 sm:p-8">
+              <div className="flex items-center justify-between border-b border-[#171923]/20 pb-3 mb-6">
+                <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-[#171923]">
+                  WHY CHOOSE DEXORA
+                </h3>
+                <span className="font-mono text-xs text-[#2455E8] font-semibold">
+                  04 PILLARS
+                </span>
               </div>
-              <div>
-                <p className="text-xs tracking-[0.16em] text-[#C9A96E] mb-1.5">
-                  COMMUNICATION
-                </p>
-                <p className="text-sm text-[#F5F1E8]/90 leading-relaxed">
-                  Direct collaboration via Email, WhatsApp, and Instagram.
-                </p>
+
+              <div className="divide-y divide-[#171923]/15">
+                {ABOUT_CONTENT.pillars.map((pillar) => (
+                  <div key={pillar.index} className="py-5 first:pt-1 last:pb-1">
+                    <div className="flex items-start gap-4">
+                      <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#2455E8] text-[#FFFFFF] font-mono text-xs font-semibold shrink-0 border border-[#171923]">
+                        {pillar.index}
+                      </span>
+                      <div>
+                        <h4 className="font-display text-xl font-bold text-[#171923]">
+                          {pillar.title}
+                        </h4>
+                        <p className="mt-1.5 text-sm text-[#464B5E] leading-relaxed">
+                          {pillar.detail}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

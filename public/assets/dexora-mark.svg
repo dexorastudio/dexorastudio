@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 96" fill="none" role="img" aria-label="DEXORA STUDIO DS Monogram">
+  <defs>
+    <linearGradient id="dsGraphite" x1="16" y1="8" x2="210" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171923" />
+      <stop offset="52%" stop-color="#090B10" />
+      <stop offset="100%" stop-color="#232635" />
+    </linearGradient>
+    <linearGradient id="dsPlatinumBevel" x1="40" y1="10" x2="190" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F2F5" />
+      <stop offset="50%" stop-color="#D5D8E0" />
+      <stop offset="100%" stop-color="#9BA1B2" />
+    </linearGradient>
+    <linearGradient id="dsCobaltAccent" x1="60" y1="14" x2="144" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2455E8" />
+      <stop offset="100%" stop-color="#4F79F6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Upper Speed Accent Bar -->
+  <path d="M62 13H85L89 18H66L62 13Z" fill="url(#dsPlatinumBevel)" />
+
+  <!-- Refined Interlocking S Ribbon -->
+  <path
+    d="M110 27H56C34 27 34 59 56 59H101C113 59 113 74 97 74H16L33 88H98L144 51L127 42H61C51 42 51 38 61 38H120L110 27Z"
+    fill="url(#dsGraphite)"
+  />
+  <!-- Metallic Top Edge Facet on S -->
+  <path
+    d="M110 27H56C43 27 38 35 38 43C41 34 48 31 58 31H114L110 27Z"
+    fill="url(#dsPlatinumBevel)"
+    opacity="0.88"
+  />
+  <!-- Precision Spine Highlight -->
+  <path
+    d="M61 42H127L144 51L139 55L125 46H59C54 46 52 44 52 41C54 42 57 42 61 42Z"
+    fill="url(#dsCobaltAccent)"
+    opacity="0.85"
+  />
+
+  <!-- Swept Architectural D Arch -->
+  <path
+    d="M92 8H148C192 8 206 27 206 48C206 69 192 88 148 88H114L130 75H146C172 75 180 62 180 48C180 34 172 21 146 21H108L92 8Z"
+    fill="url(#dsGraphite)"
+  />
+  <!-- Metallic Platinum Ridge on D Arch -->
+  <path
+    d="M92 8H148C188 8 203 24 205 42C200 26 183 13 147 13H98L92 8Z"
+    fill="url(#dsPlatinumBevel)"
+    opacity="0.92"
+  />
+
+  <!-- Outer Right Kinetic Tapered Fin -->
+  <path d="M209 45.5L228 48L209 50.5V45.5Z" fill="url(#dsPlatinumBevel)" />
+</svg>

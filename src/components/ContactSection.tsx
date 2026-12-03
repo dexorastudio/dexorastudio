@@ -1,800 +1,618 @@
 import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowUpRight,
-  Check,
   CheckCircle2,
-  ChevronDown,
-  Copy,
   Instagram,
   Mail,
   MessageCircle,
+  Paperclip,
   Send,
+  X,
 } from 'lucide-react';
 import {
   AGENCY_CONFIG,
-  BUDGET_RANGES,
-  PROJECT_TYPES,
-  buildWhatsAppUrl,
+  BUDGET_OPTIONS,
+  OFFICIAL_SERVICES,
+  type ServiceName,
 } from '../config/agency';
-import { useReducedMotion } from '../hooks/useReducedMotion';
-import { CustomButton } from './CustomButton';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface ContactSectionProps {
-  preselectedProjectType?: string;
-  preselectedReferenceNote?: string;
-}
-
-interface FormState {
-  fullName: string;
-  email: string;
-  brandName: string;
-  projectType: string;
-  budgetRange: string;
-  description: string;
-}
-
-interface FormErrors {
-  fullName?: string;
-  email?: string;
-  brandName?: string;
-  projectType?: string;
-  budgetRange?: string;
-  description?: string;
+  preselectedService?: ServiceName | '';
+  referenceNote?: string;
 }
 
 export const ContactSection: React.FC<ContactSectionProps> = ({
-  preselectedProjectType,
-  preselectedReferenceNote,
+  preselectedService = '',
+  referenceNote = '',
 }) => {
-  const [form, setForm] = useState<FormState>({
-    fullName: '',
-    email: '',
-    brandName: '',
-    projectType: preselectedProjectType || PROJECT_TYPES[0],
-    budgetRange: '',
-    description: '',
-  });
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [projectType, setProjectType] = useState<string>(
+    preselectedService || OFFICIAL_SERVICES[0],
+  );
+  const [budget, setBudget] = useState<string>('');
+  const [deadline, setDeadline] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
+  const [referenceWebsite, setReferenceWebsite] = useState('');
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [status, setStatus] = useState<
-    'idle' | 'submitting' | 'submitted' | 'error'
-  >('idle');
-  const [submitErrorMsg, setSubmitErrorMsg] = useState<string>('');
-  const [copiedBrief, setCopiedBrief] = useState(false);
-  const [budgetOpen, setBudgetOpen] = useState(false);
-  const [focusedBudgetIndex, setFocusedBudgetIndex] = useState<number>(0);
-  const sectionRef = useRef<HTMLElement>(null);
-  const reducedMotion = useReducedMotion();
-  const budgetContainerRef = useRef<HTMLDivElement>(null);
-  const budgetButtonRef = useRef<HTMLButtonElement>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitResult, setSubmitResult] = useState<{
+    id: string;
+    emailDispatched: boolean;
+    emailStatus?: string;
+  } | null>(null);
 
   useEffect(() => {
-    if (reducedMotion || !sectionRef.current) return;
+    if (preselectedService) {
+      setProjectType(preselectedService);
+    }
+  }, [preselectedService]);
 
-    const mm = gsap.matchMedia();
+  useEffect(() => {
+    if (referenceNote) {
+      setProjectDescription((prev) =>
+        prev.trim()
+          ? prev
+          : `Interested in a build inspired by "${referenceNote}". `,
+      );
+    }
+  }, [referenceNote]);
 
-    mm.add(
-      '(prefers-reduced-motion: no-preference)',
-      () => {
-        gsap.from('.contact-header-item', {
-          y: 18,
-          opacity: 0,
-          duration: 0.62,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.contact-header',
-            start: 'top 90%',
-            once: true,
-          },
-        });
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setAttachment(null);
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError('Attachment must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setSubmitError(null);
+    setAttachment(file);
+  };
 
-        gsap.from('.contact-channel-card', {
-          y: 18,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.09,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.contact-channels',
-            start: 'top 90%',
-            once: true,
-          },
-        });
+  const buildDirectBriefSummary = () => {
+    const lines = [
+      `Hello DEXORA STUDIO!`,
+      fullName.trim() ? `Name: ${fullName.trim()}` : '',
+      email.trim() ? `Email: ${email.trim()}` : '',
+      whatsapp.trim() ? `WhatsApp: ${whatsapp.trim()}` : '',
+      companyName.trim() ? `Brand/Company: ${companyName.trim()}` : '',
+      `Service: ${projectType}`,
+      budget ? `Budget: ${budget}` : '',
+      deadline.trim() ? `Deadline: ${deadline.trim()}` : '',
+      referenceWebsite.trim() ? `Reference: ${referenceWebsite.trim()}` : '',
+      projectDescription.trim() ? `\nProject Brief:\n${projectDescription.trim()}` : '',
+    ].filter(Boolean);
+    return lines.join('\n');
+  };
 
-        gsap.from('.contact-form-shell', {
-          y: 20,
-          opacity: 0,
-          duration: 0.65,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.contact-form-shell',
-            start: 'top 90%',
-            once: true,
-          },
-        });
+  const buildFallbackWhatsAppHref = () => {
+    const text = encodeURIComponent(buildDirectBriefSummary());
+    return `${AGENCY_CONFIG.whatsappUrl}?text=${text}`;
+  };
 
-        gsap.from('.contact-field-item', {
-          y: 12,
-          opacity: 0,
-          duration: 0.5,
-          stagger: 0.055,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.contact-form-shell',
-            start: 'top 88%',
-            once: true,
-          },
-        });
-
-        ScrollTrigger.refresh();
-      },
-      sectionRef
+  const buildFallbackMailtoHref = () => {
+    const subject = encodeURIComponent(
+      `Project Inquiry — ${projectType}${budget ? ` (${budget})` : ''}`,
     );
-
-    return () => mm.revert();
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    if (!budgetOpen) return;
-    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
-      if (
-        budgetContainerRef.current &&
-        !budgetContainerRef.current.contains(e.target as Node)
-      ) {
-        setBudgetOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setBudgetOpen(false);
-        budgetButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('touchstart', handleOutsideClick, { passive: true });
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [budgetOpen]);
-
-  useEffect(() => {
-    if (preselectedProjectType) {
-      setForm((prev) => ({ ...prev, projectType: preselectedProjectType }));
-    }
-  }, [preselectedProjectType]);
-
-  useEffect(() => {
-    if (preselectedReferenceNote) {
-      setForm((prev) => ({
-        ...prev,
-        description: prev.description
-          ? prev.description
-          : `Interested in a digital experience inspired by the ${preselectedReferenceNote} concept.`,
-      }));
-      setErrors((prev) => ({ ...prev, description: undefined }));
-    }
-  }, [preselectedReferenceNote]);
-
-  const updateField = <K extends keyof FormState>(
-    field: K,
-    value: FormState[K]
-  ) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
+    const body = encodeURIComponent(buildDirectBriefSummary());
+    return `mailto:${AGENCY_CONFIG.email}?subject=${subject}&body=${body}`;
   };
-
-  const validate = (): boolean => {
-    const nextErrors: FormErrors = {};
-    if (!form.fullName.trim() || form.fullName.trim().length < 2) {
-      nextErrors.fullName = 'Please enter your full name.';
-    }
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(form.email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-    if (!form.brandName.trim()) {
-      nextErrors.brandName = 'Please enter your business or brand name.';
-    }
-    if (!form.projectType) {
-      nextErrors.projectType = 'Please select a project type.';
-    }
-    if (!form.budgetRange) {
-      nextErrors.budgetRange = 'Please select a budget range.';
-    }
-    if (!form.description.trim() || form.description.trim().length < 15) {
-      nextErrors.description =
-        'Please share a brief description of your project (at least 15 characters).';
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
-
-  const formattedInquiryText = `Project Inquiry — DEXORA STUDIO
-Name: ${form.fullName.trim()}
-Email: ${form.email.trim()}
-Brand / Business: ${form.brandName.trim()}
-Project Type: ${form.projectType}
-Budget Range: ${form.budgetRange}
-
-Project Overview:
-${form.description.trim()}`;
-
-  const mailtoInquiryHref = `${AGENCY_CONFIG.mailtoUrl}?subject=${encodeURIComponent(
-    `Project Inquiry: ${form.brandName.trim()} (${form.projectType})`
-  )}&body=${encodeURIComponent(formattedInquiryText)}`;
-
-  const whatsappInquiryHref = buildWhatsAppUrl(formattedInquiryText);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitErrorMsg('');
-    if (!validate()) return;
+    if (submitting) return;
 
-    setStatus('submitting');
+    setSubmitError(null);
+    setSubmitResult(null);
+    setSubmitting(true);
 
-    if (AGENCY_CONFIG.inquiryEndpoint) {
-      try {
-        const res = await fetch(AGENCY_CONFIG.inquiryEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(form),
-        });
-        if (!res.ok) {
-          throw new Error('Submission could not be completed.');
+    try {
+      const formData = new FormData();
+      formData.append('fullName', fullName.trim());
+      formData.append('email', email.trim());
+      formData.append('whatsapp', whatsapp.trim());
+      formData.append('companyName', companyName.trim());
+      formData.append('projectType', projectType);
+      formData.append('budget', budget);
+      formData.append('deadline', deadline.trim());
+      formData.append('projectDescription', projectDescription.trim());
+      formData.append('referenceWebsite', referenceWebsite.trim());
+      formData.append('company_website', honeypot);
+      if (attachment) {
+        formData.append('attachment', attachment);
+      }
+
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const rawText = await response.text();
+      let payload: {
+        ok?: boolean;
+        id?: string;
+        emailDispatched?: boolean;
+        emailStatus?: string;
+        error?: string;
+      } = {};
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as typeof payload;
+        } catch {
+          payload = {};
         }
-        setStatus('submitted');
-        return;
-      } catch {
-        setStatus('error');
-        setSubmitErrorMsg(
-          'Unable to reach the inquiry server. Please send your brief directly via Email or WhatsApp below.'
+      }
+
+      if (!response.ok || !payload.ok) {
+        setSubmitError(
+          payload.error ||
+            `Could not submit your inquiry right now (HTTP ${response.status}). Please send it directly via WhatsApp or Email below.`,
         );
         return;
       }
-    }
 
-    await new Promise((resolve) => window.setTimeout(resolve, 300));
-    setStatus('submitted');
-  };
+      setSubmitResult({
+        id: payload.id || '',
+        emailDispatched: Boolean(payload.emailDispatched),
+        emailStatus: payload.emailStatus,
+      });
 
-  const handleCopyBrief = async () => {
-    try {
-      await navigator.clipboard.writeText(formattedInquiryText);
-      setCopiedBrief(true);
-      window.setTimeout(() => setCopiedBrief(false), 2500);
+      // Reset form cleanly
+      setFullName('');
+      setEmail('');
+      setWhatsapp('');
+      setCompanyName('');
+      setDeadline('');
+      setProjectDescription('');
+      setReferenceWebsite('');
+      setAttachment(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setBudget('');
     } catch {
-      setCopiedBrief(false);
+      setSubmitError(
+        'Network error while sending your project inquiry. Please use the WhatsApp or Email option below.',
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
-
-  const inputBaseClass =
-    'w-full rounded-sm bg-[#050505] border border-[#D4D4D8]/18 px-4 py-3 text-sm sm:text-base text-[#F5F1E8] placeholder:text-[#96969E]/65 transition-colors duration-200 focus:border-[#C9A96E] focus:outline-none min-h-[46px]';
 
   return (
     <section
       id="contact"
-      ref={sectionRef}
-      className="relative py-20 sm:py-28 lg:py-32 bg-[#050505] overflow-x-clip"
+      className="relative py-20 sm:py-28 px-4 sm:px-8 border-b-[1.5px] border-[#171923] overflow-hidden"
     >
       <div
         aria-hidden="true"
-        className="platinum-divider absolute top-0 inset-x-0"
+        className="absolute inset-0 z-0 bg-dot-cream pointer-events-none"
       />
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#171923]/20 pb-3 mb-10 font-mono text-[11px] uppercase tracking-[0.16em] text-[#464B5E]">
+          <span>06 / START A PROJECT</span>
+          <span>DIRECT RESPONSE · WHATSAPP &amp; EMAIL</span>
+        </div>
 
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
-          {/* Left Column: Direct Channels */}
-          <div className="lg:col-span-5 flex flex-col justify-between min-w-0">
-            <div className="contact-header">
-              <p className="contact-header-item text-xs font-medium tracking-[0.22em] text-[#C9A96E] mb-4">
-                CONTACT
-              </p>
-              <h2
-                className="contact-header-item font-display font-semibold tracking-[-0.02em] leading-[1.1] text-[#F5F1E8]"
-                style={{ fontSize: 'clamp(1.85rem, 3.4vw, 3rem)' }}
-              >
-                LET&apos;S CREATE SOMETHING EXCEPTIONAL.
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Left Column: Headline + Direct Official Contact Cards */}
+          <div className="lg:col-span-5 space-y-6">
+            <div>
+              <h2 className="font-display font-extrabold uppercase text-[clamp(2.2rem,4.8vw,4rem)] leading-[0.95] tracking-[-0.03em] text-[#171923]">
+                LET’S MAKE SOMETHING{' '}
+                <span className="inline-block bg-[#2455E8] text-[#FFFFFF] px-2.5 py-0.5 border-[1.5px] border-[#171923] shadow-[4px_4px_0px_#171923]">
+                  UNFORGETTABLE.
+                </span>
               </h2>
-              <p className="contact-header-item mt-4 text-base sm:text-lg leading-relaxed text-[#D4D4D8]/80 max-w-md">
-                Have an idea for your next digital project? Let&apos;s discuss
-                how we can bring it to life.
-              </p>
-              <p className="contact-header-item mt-3 text-sm text-[#96969E]">
-                {AGENCY_CONFIG.pricingModel}
+              <p className="mt-5 text-base text-[#464B5E] leading-relaxed">
+                Share your goals, timeline, and budget range. Every project
+                inquiry goes straight to the DEXORA STUDIO leadership team.
               </p>
             </div>
 
-            <div className="contact-channels mt-10 space-y-4">
-              {/* Email */}
-              <a
-                href={AGENCY_CONFIG.mailtoUrl}
-                className="contact-channel-card group flex items-center justify-between gap-4 p-5 rounded-sm bg-[#111111] border border-[#D4D4D8]/12 hover:border-[#C9A96E]/55 md:hover:-translate-y-0.5 transition-all duration-200"
-              >
+            {/* Official Instagram Profile Card — Entire Card Clickable */}
+            <a
+              href={AGENCY_CONFIG.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="neo-card block rounded-2xl bg-[#FFFFFF] p-5 group"
+            >
+              <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#202020] border border-[#D4D4D8]/12 text-[#C9A96E] transition-colors duration-200 group-hover:border-[#C9A96E]/45 group-hover:bg-[#C9A96E]/10">
-                    <Mail className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs tracking-[0.16em] text-[#96969E]">
-                      EMAIL
-                    </p>
-                    <p className="text-sm sm:text-base font-medium text-[#F5F1E8] truncate">
-                      {AGENCY_CONFIG.email}
-                    </p>
+                  <div className="w-12 h-12 rounded-xl bg-[#FF7138] border-[1.5px] border-[#171923] flex items-center justify-center text-[#171923] shrink-0">
+                    <Instagram className="w-5 h-5" />
                   </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#96969E] group-hover:text-[#C9A96E] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200" />
-              </a>
-
-              {/* WhatsApp */}
-              <a
-                href={buildWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="contact-channel-card group flex items-center justify-between gap-4 p-5 rounded-sm bg-[#111111] border border-[#D4D4D8]/12 hover:border-[#C9A96E]/55 md:hover:-translate-y-0.5 transition-all duration-200"
-              >
-                <div className="flex items-center gap-4 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#202020] border border-[#D4D4D8]/12 text-[#C9A96E] transition-colors duration-200 group-hover:border-[#C9A96E]/45 group-hover:bg-[#C9A96E]/10">
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  </span>
                   <div className="min-w-0">
-                    <p className="text-xs tracking-[0.16em] text-[#96969E]">
-                      WHATSAPP
-                    </p>
-                    <p className="text-sm sm:text-base font-medium text-[#F5F1E8] font-mono tabular-nums truncate">
-                      {AGENCY_CONFIG.whatsappNumber}
-                    </p>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#96969E] group-hover:text-[#C9A96E] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200" />
-              </a>
-
-              {/* Official Instagram Profile */}
-              <a
-                href={AGENCY_CONFIG.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Visit @studiodexora Official Instagram Profile"
-                className="contact-channel-card group flex items-center justify-between gap-4 p-5 rounded-sm bg-[#111111] border border-[#D4D4D8]/12 hover:border-[#C9A96E]/55 md:hover:-translate-y-0.5 transition-all duration-200"
-              >
-                <div className="flex items-center gap-4 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#202020] border border-[#D4D4D8]/12 text-[#C9A96E] transition-colors duration-200 group-hover:border-[#C9A96E]/45 group-hover:bg-[#C9A96E]/10">
-                    <Instagram className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs tracking-[0.16em] text-[#96969E]">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#2455E8]">
                       INSTAGRAM
                     </p>
-                    <p className="text-sm sm:text-base font-medium text-[#F5F1E8] truncate">
+                    <p className="font-display text-xl font-extrabold text-[#171923] truncate">
                       {AGENCY_CONFIG.instagramHandle}
                     </p>
-                    <p className="text-xs text-[#96969E] truncate">
+                    <p className="text-xs text-[#464B5E]">
                       Official Instagram Profile
                     </p>
                   </div>
                 </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#96969E] group-hover:text-[#C9A96E] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200" />
-              </a>
-            </div>
+                <ArrowUpRight className="w-5 h-5 text-[#171923] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+              </div>
+            </a>
+
+            {/* Official WhatsApp Card */}
+            <a
+              href={AGENCY_CONFIG.whatsappPrefillUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="neo-card block rounded-2xl bg-[#FFE58A] p-5 group"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#171923] border-[1.5px] border-[#171923] flex items-center justify-center text-[#FFE58A] shrink-0">
+                    <MessageCircle className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#171923]/75">
+                      WHATSAPP DIRECT
+                    </p>
+                    <p className="font-display text-xl font-extrabold text-[#171923] truncate">
+                      {AGENCY_CONFIG.whatsappDisplay}
+                    </p>
+                    <p className="text-xs text-[#171923]/80">
+                      Fast Chat · Project Discovery
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-5 h-5 text-[#171923] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+              </div>
+            </a>
+
+            {/* Official Email Card */}
+            <a
+              href={`mailto:${AGENCY_CONFIG.email}`}
+              className="neo-card block rounded-2xl bg-[#2455E8] text-[#FFFFFF] p-5 group"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#FFFFFF] border-[1.5px] border-[#171923] flex items-center justify-center text-[#171923] shrink-0">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FFE58A]">
+                      OFFICIAL EMAIL
+                    </p>
+                    <p className="font-display text-lg sm:text-xl font-extrabold text-[#FFFFFF] truncate">
+                      {AGENCY_CONFIG.email}
+                    </p>
+                    <p className="text-xs text-white/80">
+                      Direct Briefs &amp; Proposals
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-5 h-5 text-[#FFE58A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+              </div>
+            </a>
           </div>
 
-          {/* Right Column: Project Inquiry Form */}
-          <div className="lg:col-span-7 min-w-0">
-            <div className="contact-form-shell p-6 sm:p-9 rounded-sm bg-[#111111] border border-[#D4D4D8]/14">
-              {status === 'submitted' ? (
-                <div className="py-4">
-                  <div className="flex items-center gap-3 text-[#E8D5AC] mb-4">
-                    <CheckCircle2
-                      className="h-6 w-6 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <h3 className="font-display text-2xl font-semibold text-[#F5F1E8]">
-                      Your Project Brief Is Ready
-                    </h3>
-                  </div>
+          {/* Right Column: Full Inquiry Form */}
+          <div className="lg:col-span-7">
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-2xl bg-[#FFFFFF] border-[1.5px] border-[#171923] shadow-[8px_8px_0px_#171923] p-6 sm:p-8 space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#171923]/15">
+                <h3 className="font-display text-2xl font-extrabold uppercase text-[#171923]">
+                  PROJECT INQUIRY BRIEF
+                </h3>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#464B5E]">
+                  ALL BUDGETS IN USD
+                </span>
+              </div>
 
-                  <p className="text-sm sm:text-base leading-relaxed text-[#D4D4D8]/85 mb-6">
-                    {AGENCY_CONFIG.inquiryEndpoint
-                      ? 'Thank you for reaching out. Your project inquiry has been delivered to DEXORA STUDIO.'
-                      : 'Your structured inquiry brief is prepared below. Choose your preferred channel to send it directly to DEXORA STUDIO.'}
-                  </p>
+              {/* Spam Honeypot Field (hidden from humans) */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="company_website_hp">Company Website</label>
+                <input
+                  id="company_website_hp"
+                  name="company_website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
 
-                  <pre className="p-4 rounded-sm bg-[#050505] border border-[#D4D4D8]/12 text-xs sm:text-sm text-[#D4D4D8]/85 whitespace-pre-wrap break-words font-sans leading-relaxed mb-6">
-                    {formattedInquiryText}
-                  </pre>
+              {/* Grid Inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="fullName"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Full Name *
+                  </label>
+                  <input
+                    id="fullName"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Ayesha Khan / Alex Mercer"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <CustomButton
-                      variant="primary"
-                      size="md"
-                      href={whatsappInquiryHref}
+                <div>
+                  <label
+                    htmlFor="email"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Email Address *
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="whatsapp"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    WhatsApp Number
+                  </label>
+                  <input
+                    id="whatsapp"
+                    type="tel"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="Optional · +92 300 0000000"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="companyName"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Company / Brand Name
+                  </label>
+                  <input
+                    id="companyName"
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="projectType"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Project Type *
+                  </label>
+                  <select
+                    id="projectType"
+                    required
+                    value={projectType}
+                    onChange={(e) => setProjectType(e.target.value)}
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  >
+                    {OFFICIAL_SERVICES.map((service) => (
+                      <option key={service} value={service}>
+                        {service}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="budget"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Budget *
+                  </label>
+                  <select
+                    id="budget"
+                    required
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  >
+                    <option value="" disabled>
+                      Select budget range
+                    </option>
+                    {BUDGET_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deadline"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Target Deadline
+                  </label>
+                  <input
+                    id="deadline"
+                    type="text"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    placeholder="e.g. 3 weeks or Flexible"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="referenceWebsite"
+                    className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                  >
+                    Reference Website
+                  </label>
+                  <input
+                    id="referenceWebsite"
+                    type="url"
+                    value={referenceWebsite}
+                    onChange={(e) => setReferenceWebsite(e.target.value)}
+                    placeholder="https://example.com"
+                    className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="projectDescription"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                >
+                  Project Description *
+                </label>
+                <textarea
+                  id="projectDescription"
+                  required
+                  rows={4}
+                  value={projectDescription}
+                  onChange={(e) => setProjectDescription(e.target.value)}
+                  placeholder="Tell us about your brand, core goals, pages or features needed..."
+                  className="w-full rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3.5 py-2.5 text-sm text-[#171923] placeholder:text-[#464B5E]/60 focus:outline-none focus:ring-2 focus:ring-[#2455E8]"
+                />
+              </div>
+
+              {/* Optional Attachment Upload */}
+              <div>
+                <label
+                  htmlFor="attachment"
+                  className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#171923] mb-1.5"
+                >
+                  Brief / Brand File Upload (Optional · PDF, Image, DOC up to 5
+                  MB)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label
+                    htmlFor="attachment"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#F7F3E9] hover:bg-[#FFE58A] border-[1.5px] border-dashed border-[#171923] px-4 py-2.5 font-mono text-xs font-medium text-[#171923] cursor-pointer transition-colors"
+                  >
+                    <Paperclip className="w-4 h-4" />
+                    <span>
+                      {attachment ? attachment.name : 'Choose File to Attach'}
+                    </span>
+                  </label>
+                  <input
+                    ref={fileInputRef}
+                    id="attachment"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                  />
+                  {attachment && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttachment(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = '';
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#FF7138] hover:underline cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Error / Direct Fallback Options */}
+              {submitError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-[#FF7138]/15 border-[1.5px] border-[#171923] p-4 text-sm text-[#171923]"
+                >
+                  <p className="font-semibold">Submission Notice</p>
+                  <p className="mt-1">{submitError}</p>
+                  <div className="mt-3 flex flex-wrap gap-2.5">
+                    <a
+                      href={buildFallbackWhatsAppHref()}
                       target="_blank"
                       rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFE58A] hover:bg-[#FFFFFF] border-[1.5px] border-[#171923] px-3.5 py-2 font-mono text-xs font-semibold uppercase text-[#171923] transition-colors"
                     >
-                      <MessageCircle className="h-4 w-4" />
-                      Send via WhatsApp
-                    </CustomButton>
-
-                    <CustomButton
-                      variant="secondary"
-                      size="md"
-                      href={mailtoInquiryHref}
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Send via WhatsApp</span>
+                    </a>
+                    <a
+                      href={buildFallbackMailtoHref()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#2455E8] hover:bg-[#171923] border-[1.5px] border-[#171923] px-3.5 py-2 font-mono text-xs font-semibold uppercase text-[#FFFFFF] transition-colors"
                     >
-                      <Mail className="h-4 w-4" />
-                      Send via Email
-                    </CustomButton>
-
-                    <CustomButton
-                      variant="ghost"
-                      size="md"
-                      onClick={handleCopyBrief}
-                    >
-                      <Copy className="h-4 w-4" />
-                      {copiedBrief ? 'Brief Copied' : 'Copy Brief'}
-                    </CustomButton>
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Send via Email</span>
+                    </a>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setStatus('idle')}
-                    className="mt-6 text-xs text-[#96969E] hover:text-[#E8D5AC] transition-colors underline underline-offset-4 cursor-pointer"
-                  >
-                    Edit inquiry details
-                  </button>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                  <div className="contact-field-item grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label
-                        htmlFor="inquiry-fullname"
-                        className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                      >
-                        Full Name *
-                      </label>
-                      <input
-                        id="inquiry-fullname"
-                        name="fullName"
-                        type="text"
-                        autoComplete="name"
-                        value={form.fullName}
-                        onChange={(e) =>
-                          updateField('fullName', e.target.value)
-                        }
-                        placeholder="Your full name"
-                        aria-invalid={Boolean(errors.fullName)}
-                        aria-describedby={
-                          errors.fullName ? 'error-fullname' : undefined
-                        }
-                        className={inputBaseClass}
-                      />
-                      {errors.fullName && (
-                        <p
-                          id="error-fullname"
-                          role="alert"
-                          className="mt-1.5 text-xs text-[#E8D5AC]"
-                        >
-                          {errors.fullName}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="inquiry-email"
-                        className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                      >
-                        Email Address *
-                      </label>
-                      <input
-                        id="inquiry-email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        value={form.email}
-                        onChange={(e) => updateField('email', e.target.value)}
-                        placeholder="you@company.com"
-                        aria-invalid={Boolean(errors.email)}
-                        aria-describedby={
-                          errors.email ? 'error-email' : undefined
-                        }
-                        className={inputBaseClass}
-                      />
-                      {errors.email && (
-                        <p
-                          id="error-email"
-                          role="alert"
-                          className="mt-1.5 text-xs text-[#E8D5AC]"
-                        >
-                          {errors.email}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="contact-field-item">
-                    <label
-                      htmlFor="inquiry-brand"
-                      className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                    >
-                      Business or Brand Name *
-                    </label>
-                    <input
-                      id="inquiry-brand"
-                      name="brandName"
-                      type="text"
-                      autoComplete="organization"
-                      value={form.brandName}
-                      onChange={(e) => updateField('brandName', e.target.value)}
-                      placeholder="Your company or brand"
-                      aria-invalid={Boolean(errors.brandName)}
-                      aria-describedby={
-                        errors.brandName ? 'error-brand' : undefined
-                      }
-                      className={inputBaseClass}
-                    />
-                    {errors.brandName && (
-                      <p
-                        id="error-brand"
-                        role="alert"
-                        className="mt-1.5 text-xs text-[#E8D5AC]"
-                      >
-                        {errors.brandName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="contact-field-item grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <label
-                        htmlFor="inquiry-type"
-                        className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                      >
-                        Project Type *
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="inquiry-type"
-                          name="projectType"
-                          value={form.projectType}
-                          onChange={(e) =>
-                            updateField('projectType', e.target.value)
-                          }
-                          className={`${inputBaseClass} appearance-none pr-10 cursor-pointer`}
-                        >
-                          {PROJECT_TYPES.map((type) => (
-                            <option
-                              key={type}
-                              value={type}
-                              className="bg-[#111111]"
-                            >
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#C9A96E]"
-                        />
-                      </div>
-                    </div>
-
-                    <div ref={budgetContainerRef} className="relative">
-                      <label
-                        id="budget-range-label"
-                        htmlFor="inquiry-budget"
-                        className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                      >
-                        Budget Range *
-                      </label>
-                      <button
-                        ref={budgetButtonRef}
-                        id="inquiry-budget"
-                        type="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={budgetOpen}
-                        aria-labelledby="budget-range-label inquiry-budget"
-                        aria-invalid={Boolean(errors.budgetRange)}
-                        aria-describedby={
-                          errors.budgetRange ? 'error-budget' : undefined
-                        }
-                        onClick={() => {
-                          const currentIdx = BUDGET_RANGES.indexOf(
-                            form.budgetRange as (typeof BUDGET_RANGES)[number]
-                          );
-                          setFocusedBudgetIndex(currentIdx >= 0 ? currentIdx : 0);
-                          setBudgetOpen((prev) => !prev);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Tab' && budgetOpen) {
-                            setBudgetOpen(false);
-                            return;
-                          }
-                          if (
-                            e.key === 'ArrowDown' ||
-                            e.key === 'ArrowUp' ||
-                            e.key === 'Home' ||
-                            e.key === 'End' ||
-                            e.key === 'Enter' ||
-                            e.key === ' '
-                          ) {
-                            e.preventDefault();
-                            if (!budgetOpen) {
-                              const currentIdx = BUDGET_RANGES.indexOf(
-                                form.budgetRange as (typeof BUDGET_RANGES)[number]
-                              );
-                              setFocusedBudgetIndex(currentIdx >= 0 ? currentIdx : 0);
-                              setBudgetOpen(true);
-                            } else if (e.key === 'ArrowDown') {
-                              setFocusedBudgetIndex((i) =>
-                                Math.min(i + 1, BUDGET_RANGES.length - 1)
-                              );
-                            } else if (e.key === 'ArrowUp') {
-                              setFocusedBudgetIndex((i) => Math.max(i - 1, 0));
-                            } else if (e.key === 'Home') {
-                              setFocusedBudgetIndex(0);
-                            } else if (e.key === 'End') {
-                              setFocusedBudgetIndex(BUDGET_RANGES.length - 1);
-                            } else if (e.key === 'Enter' || e.key === ' ') {
-                              updateField(
-                                'budgetRange',
-                                BUDGET_RANGES[focusedBudgetIndex]
-                              );
-                              setBudgetOpen(false);
-                            }
-                          }
-                        }}
-                        className={`${inputBaseClass} flex items-center justify-between gap-3 text-left cursor-pointer ${
-                          budgetOpen
-                            ? 'border-[#C9A96E] ring-1 ring-[#C9A96E]/35'
-                            : 'hover:border-[#C9A96E]/55'
-                        }`}
-                      >
-                        <span
-                          className={`truncate ${
-                            form.budgetRange ? 'text-[#D4D4D8]' : 'text-[#96969E]/75'
-                          }`}
-                        >
-                          {form.budgetRange || 'Select a budget range'}
-                        </span>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={`h-4 w-4 shrink-0 text-[#C9A96E] transition-transform duration-200 ${
-                            budgetOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-
-                      {budgetOpen && (
-                        <ul
-                          role="listbox"
-                          aria-labelledby="budget-range-label"
-                          className="animate-dropdown-in absolute left-0 right-0 z-30 mt-1.5 max-h-[264px] w-full overflow-y-auto rounded-sm bg-[#0B0B0C] border border-[#C9A96E]/45 py-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.92)]"
-                        >
-                          {BUDGET_RANGES.map((range, index) => {
-                            const isSelected = form.budgetRange === range;
-                            const isFocused = focusedBudgetIndex === index;
-                            return (
-                              <li
-                                key={range}
-                                role="option"
-                                aria-selected={isSelected}
-                                onMouseEnter={() => setFocusedBudgetIndex(index)}
-                                onClick={() => {
-                                  updateField('budgetRange', range);
-                                  setBudgetOpen(false);
-                                  budgetButtonRef.current?.focus();
-                                }}
-                                className={`flex items-center justify-between gap-3 px-4 py-2.5 min-h-[44px] text-sm sm:text-base cursor-pointer transition-colors ${
-                                  isSelected
-                                    ? 'bg-[#C9A96E]/16 text-[#E8D5AC] font-medium'
-                                    : isFocused
-                                      ? 'bg-[#202020] text-[#F5F1E8]'
-                                      : 'text-[#D4D4D8] hover:bg-[#202020] hover:text-[#F5F1E8]'
-                                }`}
-                              >
-                                <span className="leading-snug">{range}</span>
-                                {isSelected && (
-                                  <Check
-                                    aria-hidden="true"
-                                    className="h-4 w-4 shrink-0 text-[#C9A96E]"
-                                  />
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-
-                      {errors.budgetRange && (
-                        <p
-                          id="error-budget"
-                          role="alert"
-                          className="mt-1.5 text-xs text-[#E8D5AC]"
-                        >
-                          {errors.budgetRange}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="contact-field-item">
-                    <label
-                      htmlFor="inquiry-description"
-                      className="block text-xs font-medium tracking-[0.12em] text-[#D4D4D8] mb-2"
-                    >
-                      Project Description *
-                    </label>
-                    <textarea
-                      id="inquiry-description"
-                      name="description"
-                      rows={4}
-                      value={form.description}
-                      onChange={(e) =>
-                        updateField('description', e.target.value)
-                      }
-                      placeholder="Tell us about your goals, timeline, and the digital experience you want to build..."
-                      aria-invalid={Boolean(errors.description)}
-                      aria-describedby={
-                        errors.description ? 'error-description' : undefined
-                      }
-                      className={`${inputBaseClass} resize-y min-h-[120px]`}
-                    />
-                    {errors.description && (
-                      <p
-                        id="error-description"
-                        role="alert"
-                        className="mt-1.5 text-xs text-[#E8D5AC]"
-                      >
-                        {errors.description}
-                      </p>
-                    )}
-                  </div>
-
-                  {status === 'error' && submitErrorMsg && (
-                    <div
-                      role="alert"
-                      className="p-4 rounded-sm bg-[#202020] border border-[#C9A96E]/45 text-sm text-[#E8D5AC]"
-                    >
-                      {submitErrorMsg}
-                    </div>
-                  )}
-
-                  <div className="contact-field-item pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <CustomButton
-                      type="submit"
-                      variant="primary"
-                      size="lg"
-                      disabled={status === 'submitting'}
-                      className="w-full sm:w-auto"
-                    >
-                      <Send className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      {status === 'submitting'
-                        ? 'Preparing Inquiry...'
-                        : 'Prepare Project Inquiry'}
-                    </CustomButton>
-
-                    <span className="text-xs text-[#96969E]">
-                      Direct response via Email or WhatsApp
-                    </span>
-                  </div>
-                </form>
               )}
-            </div>
+
+              {/* Success Confirmation */}
+              {submitResult && (
+                <div
+                  role="status"
+                  className="rounded-xl bg-[#FFE58A] border-[1.5px] border-[#171923] p-4 flex items-start gap-3 text-sm text-[#171923]"
+                >
+                  <CheckCircle2 className="w-5 h-5 text-[#2455E8] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">
+                      Inquiry Received &amp; Saved (Ref:{' '}
+                      <span className="font-mono text-xs">
+                        {submitResult.id.slice(0, 8)}
+                      </span>
+                      )
+                    </p>
+                    <p className="mt-1">
+                      {submitResult.emailDispatched
+                        ? 'Your project brief has been saved and dispatched to studiodexora@gmail.com. We will reply shortly via WhatsApp or email.'
+                        : 'Your project brief has been saved to the DEXORA STUDIO review queue. Our team will reach out shortly via email or WhatsApp.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="neo-button w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#2455E8] hover:bg-[#171923] disabled:opacity-60 text-[#FFFFFF] px-6 py-4 font-mono text-sm font-semibold uppercase tracking-[0.14em] cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {submitting ? 'Submitting Inquiry...' : 'Send Project Inquiry'}
+                </span>
+              </button>
+            </form>
           </div>
         </div>
       </div>

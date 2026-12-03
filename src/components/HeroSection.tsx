@@ -1,207 +1,132 @@
-import React from 'react';
-import { ArrowRight, ArrowDownRight } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agency';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { CustomButton } from './CustomButton';
-import { Hero3DScene } from './Hero3DScene';
 
-export const HeroSection: React.FC = () => {
+interface HeroSectionProps {
+  onExploreWork: () => void;
+  onStartProject: () => void;
+}
+
+export const HeroSection: React.FC<HeroSectionProps> = ({
+  onExploreWork,
+  onStartProject,
+}) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
 
-  const scrollTo = (selector: string) => {
-    const el = document.querySelector(selector);
-    if (el) {
-      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
-  };
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.hero-stagger', {
+        y: 24,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    }, sectionRef);
 
-  const easeOut = [0.16, 1, 0.3, 1] as const;
+    return () => ctx.revert();
+  }, [reducedMotion]);
 
   return (
     <section
-      id="home"
-      className="relative min-h-[100svh] flex flex-col pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 lg:pb-24 overflow-x-clip bg-[#050505]"
+      id="top"
+      ref={sectionRef}
+      className="relative min-h-screen flex flex-col justify-between pt-24 sm:pt-28 pb-8 px-4 sm:px-8 overflow-hidden border-b-[1.5px] border-[#171923]"
     >
-      {/* Cinematic architectural lighting backdrop */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_74%_44%,rgba(201,169,110,0.11),transparent_70%),radial-gradient(ellipse_60%_50%_at_18%_82%,rgba(212,212,216,0.045),transparent_70%)] ${
-          reducedMotion ? '' : 'animate-hero-glow'
-        }`}
+        className="absolute inset-0 z-0 bg-dot-cream pointer-events-none"
       />
 
-      <div className="relative z-10 my-auto mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 sm:gap-10 lg:gap-8">
-          {/* Left Typography & CTA Column */}
-          <div className="lg:col-span-6 flex flex-col items-start">
-            {/* Step 1: Cutout Monogram Emblem + Architectural Rule */}
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.06, ease: easeOut }}
-              className="mb-6 sm:mb-7 flex items-center gap-3.5"
-            >
-              <img
-                src={AGENCY_CONFIG.logoCutoutPath}
-                alt="DEXORA STUDIO Emblem"
-                className="h-7 sm:h-8 w-auto object-contain select-none logo-cutout-glow shrink-0"
-                referrerPolicy="no-referrer"
-              />
-              <motion.span
-                aria-hidden="true"
-                initial={reducedMotion ? false : { scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.55, delay: 0.14, ease: easeOut }}
-                style={{ originX: 0 }}
-                className="h-[1px] w-7 bg-[#C9A96E]/55"
-              />
-              <span className="text-xs sm:text-sm tracking-[0.22em] text-[#D4D4D8]/90 font-medium">
-                {AGENCY_CONFIG.name}
-              </span>
-            </motion.div>
-
-            {/* Step 2: Line-by-Line Masked Hero Headline */}
-            <h1
-              className="font-display font-semibold tracking-[-0.025em] leading-[1.06] text-[#F5F1E8] max-w-2xl"
-              style={{ fontSize: 'clamp(2.05rem, 4.3vw, 4.1rem)' }}
-            >
-              <span className="block overflow-hidden pb-0.5">
-                <motion.span
-                  initial={reducedMotion ? false : { y: '105%', opacity: 0 }}
-                  animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.68, delay: 0.12, ease: easeOut }}
-                  className="block will-change-transform"
-                >
-                  WE CREATE
-                </motion.span>
-              </span>
-              <span className="block overflow-hidden pb-0.5">
-                <motion.span
-                  initial={reducedMotion ? false : { y: '105%', opacity: 0 }}
-                  animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.72, delay: 0.2, ease: easeOut }}
-                  className="block champagne-gradient-text will-change-transform"
-                >
-                  DIGITAL EXPERIENCES
-                </motion.span>
-              </span>
-              <span className="block overflow-hidden pb-0.5">
-                <motion.span
-                  initial={reducedMotion ? false : { y: '105%', opacity: 0 }}
-                  animate={{ y: '0%', opacity: 1 }}
-                  transition={{ duration: 0.72, delay: 0.28, ease: easeOut }}
-                  className="block will-change-transform"
-                >
-                  BEYOND EXPECTATION.
-                </motion.span>
-              </span>
-            </h1>
-
-            {/* Step 3: Supporting Copy Fade-In */}
-            <motion.p
-              initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.58, delay: 0.34, ease: easeOut }}
-              className="mt-5 sm:mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-[#D4D4D8]/85"
-            >
-              Premium websites, thoughtful design, and immersive digital
-              experiences for ambitious brands.
-            </motion.p>
-
-            {/* Step 4: Staggered CTA Actions */}
-            <div className="mt-8 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5 sm:gap-4 w-full sm:w-auto">
-              <motion.div
-                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.4, ease: easeOut }}
-                className="w-full sm:w-auto"
-              >
-                <CustomButton
-                  variant="primary"
-                  size="lg"
-                  href="#contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollTo('#contact');
-                  }}
-                  className="w-full sm:w-auto"
-                >
-                  Start Your Project
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </CustomButton>
-              </motion.div>
-
-              <motion.div
-                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.48, ease: easeOut }}
-                className="w-full sm:w-auto"
-              >
-                <CustomButton
-                  variant="secondary"
-                  size="lg"
-                  href="#work"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollTo('#work');
-                  }}
-                  className="w-full sm:w-auto"
-                >
-                  Explore Our Work
-                  <ArrowDownRight className="h-4 w-4 text-[#C9A96E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-                </CustomButton>
-              </motion.div>
-            </div>
-
-            {/* Quiet unboxed discipline summary */}
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.54, ease: easeOut }}
-              className="mt-9 sm:mt-10 pt-5 sm:pt-6 border-t border-[#D4D4D8]/10 w-full max-w-lg flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-[#96969E]"
-            >
-              <span>Website Design</span>
-              <span aria-hidden="true" className="text-[#C9A96E]/60">
-                ·
-              </span>
-              <span>Web Development</span>
-              <span aria-hidden="true" className="text-[#C9A96E]/60">
-                ·
-              </span>
-              <span>UI/UX Craft</span>
-              <span aria-hidden="true" className="text-[#C9A96E]/60">
-                ·
-              </span>
-              <span>Custom Quotes</span>
-            </motion.div>
-          </div>
-
-          {/* Step 5: Right Real-Time 3D Monogram Sculpture Stage */}
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.72, delay: 0.18, ease: easeOut }}
-            className="lg:col-span-6 relative h-[300px] sm:h-[390px] md:h-[440px] lg:h-[540px] xl:h-[580px] w-full"
-          >
-            {/* Subtle architectural studio corner ticks */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute top-3 left-3 h-4 w-4 border-t border-l border-[#C9A96E]/30"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute bottom-3 right-3 h-4 w-4 border-b border-r border-[#C9A96E]/30"
-            />
-            <Hero3DScene />
-          </motion.div>
+      {/* Top Editorial Spec Strip */}
+      <div className="max-w-7xl w-full mx-auto relative z-10">
+        <div className="hero-stagger flex flex-wrap items-center justify-between gap-3 border-b border-[#171923]/20 pb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#464B5E]">
+          <span>00 / DEXORA STUDIO</span>
+          <span>CREATIVE DIGITAL AGENCY · PAKISTAN</span>
+          <span className="hidden md:inline text-[#171923] font-medium">
+            WEB · 3D · BRANDING · AI AUTOMATION
+          </span>
         </div>
       </div>
 
-      <div
-        aria-hidden="true"
-        className="platinum-divider absolute bottom-0 inset-x-0"
-      />
+      {/* Main Expressive Neo-Pop Hero Stage */}
+      <div className="max-w-7xl w-full mx-auto my-auto py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center">
+        {/* Left Typography & CTAs */}
+        <div className="lg:col-span-7 relative z-10 flex flex-col items-start">
+          <p className="hero-stagger font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#2455E8] mb-4">
+            BUILT FOR STARTUPS, FOUNDERS &amp; GLOBAL BRANDS
+          </p>
+
+          <h1 className="hero-stagger font-display font-extrabold uppercase text-[clamp(2.8rem,7.2vw,6.2rem)] leading-[0.93] tracking-[-0.03em] text-[#171923]">
+            WE MAKE{' '}
+            <span className="inline-block bg-[#2455E8] text-[#FFFFFF] px-3 py-0.5 border-[1.5px] border-[#171923] shadow-[5px_5px_0px_#171923] -rotate-1">
+              DIGITAL
+            </span>{' '}
+            DREAMS{' '}
+            <span className="inline-block bg-[#FFE58A] text-[#171923] px-3 py-0.5 border-[1.5px] border-[#171923] shadow-[5px_5px_0px_#171923] rotate-1">
+              REAL.
+            </span>
+          </h1>
+
+          <p className="hero-stagger mt-6 sm:mt-8 text-base sm:text-xl font-medium text-[#171923]/85 max-w-xl leading-relaxed">
+            Creative thinking. Extraordinary design. Digital experiences without
+            limits.
+          </p>
+
+          <div className="hero-stagger mt-8 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={onExploreWork}
+              className="neo-button inline-flex items-center gap-2.5 rounded-xl bg-[#2455E8] hover:bg-[#171923] text-[#FFFFFF] px-6 py-3.5 font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] cursor-pointer"
+            >
+              <span>Explore Our Work</span>
+              <ArrowDown className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onStartProject}
+              className="neo-button inline-flex items-center gap-2.5 rounded-xl bg-[#FF7138] hover:bg-[#FFE58A] text-[#171923] px-6 py-3.5 font-mono text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] cursor-pointer"
+            >
+              <span>Start a Project</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Right Open Architectural Staging Space for Floating 3D Retro Mouse */}
+        <div className="lg:col-span-5 relative z-[2] flex items-center justify-center">
+          <div className="relative w-full h-[260px] sm:h-[340px] lg:h-[490px] rounded-2xl border-[1.5px] border-dashed border-[#171923]/25 bg-[#FFFFFF]/35 flex flex-col justify-between p-4 pointer-events-none">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#464B5E]">
+              <span>FIG. 00 / RETRO MOUSE</span>
+              <span>INTERACTIVE 3D HARDWARE</span>
+            </div>
+
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#171923]/75">
+              <span>POINTER TRACKING</span>
+              <span>SCROLL TO EXPLORE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Hairline Scroll Cue */}
+      <div className="max-w-7xl w-full mx-auto relative z-10 pt-4 border-t border-[#171923]/20 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.15em] text-[#464B5E]">
+        <span>{AGENCY_CONFIG.email}</span>
+        <button
+          type="button"
+          onClick={onExploreWork}
+          className="inline-flex items-center gap-2 text-[#171923] font-semibold hover:text-[#2455E8] transition-colors cursor-pointer"
+        >
+          <span>Scroll to Explore</span>
+          <ArrowDown className="w-3.5 h-3.5" />
+        </button>
+      </div>
     </section>
   );
 };

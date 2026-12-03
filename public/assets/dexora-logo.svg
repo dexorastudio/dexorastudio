@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 112" fill="none" role="img" aria-label="DEXORA STUDIO Official Logo">
+  <defs>
+    <linearGradient id="logoGraphite" x1="16" y1="16" x2="210" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171923" />
+      <stop offset="52%" stop-color="#090B10" />
+      <stop offset="100%" stop-color="#232635" />
+    </linearGradient>
+    <linearGradient id="logoPlatinum" x1="40" y1="18" x2="190" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F2F5" />
+      <stop offset="50%" stop-color="#D5D8E0" />
+      <stop offset="100%" stop-color="#9BA1B2" />
+    </linearGradient>
+    <linearGradient id="logoCobalt" x1="60" y1="22" x2="144" y2="63" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2455E8" />
+      <stop offset="100%" stop-color="#4F79F6" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(8, 8)">
+    <path d="M62 13H85L89 18H66L62 13Z" fill="url(#logoPlatinum)" />
+    <path
+      d="M110 27H56C34 27 34 59 56 59H101C113 59 113 74 97 74H16L33 88H98L144 51L127 42H61C51 42 51 38 61 38H120L110 27Z"
+      fill="url(#logoGraphite)"
+    />
+    <path
+      d="M110 27H56C43 27 38 35 38 43C41 34 48 31 58 31H114L110 27Z"
+      fill="url(#logoPlatinum)"
+      opacity="0.88"
+    />
+    <path
+      d="M61 42H127L144 51L139 55L125 46H59C54 46 52 44 52 41C54 42 57 42 61 42Z"
+      fill="url(#logoCobalt)"
+      opacity="0.85"
+    />
+    <path
+      d="M92 8H148C192 8 206 27 206 48C206 69 192 88 148 88H114L130 75H146C172 75 180 62 180 48C180 34 172 21 146 21H108L92 8Z"
+      fill="url(#logoGraphite)"
+    />
+    <path
+      d="M92 8H148C188 8 203 24 205 42C200 26 183 13 147 13H98L92 8Z"
+      fill="url(#logoPlatinum)"
+      opacity="0.92"
+    />
+    <path d="M209 45.5L228 48L209 50.5V45.5Z" fill="url(#logoPlatinum)" />
+  </g>
+
+  <text
+    x="260"
+    y="59"
+    fill="#090B10"
+    font-family="'Plus Jakarta Sans', 'Bricolage Grotesque', system-ui, sans-serif"
+    font-size="44"
+    font-weight="800"
+    letter-spacing="6"
+  >DEXORA</text>
+  <text
+    x="263"
+    y="86"
+    fill="#171923"
+    font-family="'Plus Jakarta Sans', system-ui, sans-serif"
+    font-size="16"
+    font-weight="600"
+    letter-spacing="11"
+  >STUDIO</text>
+</svg>

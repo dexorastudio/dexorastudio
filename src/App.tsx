@@ -1,117 +1,149 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { OpeningReveal } from './components/OpeningReveal';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { type ServiceName } from './config/agency';
+import { PreloaderReveal } from './components/PreloaderReveal';
+import { MagneticCursor } from './components/MagneticCursor';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
-import { LuxuryCursor } from './components/LuxuryCursor';
+import { IntroSection } from './components/IntroSection';
+import { ServicesSection } from './components/ServicesSection';
+import { PortfolioSection } from './components/PortfolioSection';
+import { AboutSection } from './components/AboutSection';
+import { ProcessSection } from './components/ProcessSection';
+import { ContactSection } from './components/ContactSection';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { Footer } from './components/Footer';
+import { AdminDashboard } from './components/AdminDashboard';
 
-const ServicesSection = lazy(() =>
-  import('./components/ServicesSection').then((m) => ({
-    default: m.ServicesSection,
-  }))
-);
-const PortfolioSection = lazy(() =>
-  import('./components/PortfolioSection').then((m) => ({
-    default: m.PortfolioSection,
-  }))
-);
-const AboutSection = lazy(() =>
-  import('./components/AboutSection').then((m) => ({
-    default: m.AboutSection,
-  }))
-);
-const ProcessSection = lazy(() =>
-  import('./components/ProcessSection').then((m) => ({
-    default: m.ProcessSection,
-  }))
-);
-const WhyChooseUsSection = lazy(() =>
-  import('./components/WhyChooseUsSection').then((m) => ({
-    default: m.WhyChooseUsSection,
-  }))
-);
-const ContactSection = lazy(() =>
-  import('./components/ContactSection').then((m) => ({
-    default: m.ContactSection,
-  }))
-);
-const Footer = lazy(() =>
-  import('./components/Footer').then((m) => ({ default: m.Footer }))
-);
+const RetroMouseScene = lazy(() => import('./components/RetroMouseScene'));
 
-function SectionFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="py-24 bg-[#050505] flex items-center justify-center"
-    >
-      <div className="h-[1px] w-24 bg-[#C9A96E]/30" />
-    </div>
-  );
+function parseAppRoute(pathname: string): 'home' | 'admin' | 'admin-login' {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/admin/login') return 'admin-login';
+  if (normalized === '/admin' || normalized.startsWith('/admin/')) return 'admin';
+  return 'home';
 }
 
-export default function App() {
-  const [selectedServiceType, setSelectedServiceType] = useState<
-    string | undefined
-  >(undefined);
-  const [referenceProjectName, setReferenceProjectName] = useState<
-    string | undefined
-  >(undefined);
-
-  const scrollToContact = () => {
-    const contactEl = document.querySelector('#contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
+export function App() {
+  const [route, setRoute] = useState<'home' | 'admin' | 'admin-login'>(() => {
+    if (typeof window !== 'undefined') {
+      return parseAppRoute(window.location.pathname);
     }
-  };
+    return 'home';
+  });
 
-  const handleSelectService = (serviceTitle: string) => {
-    const normalized =
-      serviceTitle === 'Landing Pages'
-        ? 'Landing Page Design'
-        : serviceTitle === 'Creative Digital Experiences'
-          ? 'Creative Digital Experience'
-          : serviceTitle;
-    setSelectedServiceType(normalized);
-    scrollToContact();
-  };
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [preselectedService, setPreselectedService] = useState<ServiceName | ''>('');
+  const [referenceNote, setReferenceNote] = useState('');
 
-  const handleDiscussProject = (projectName: string) => {
-    setReferenceProjectName(projectName);
-    scrollToContact();
-  };
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(parseAppRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToRoute = useCallback((next: 'home' | 'admin' | 'admin-login') => {
+    const targetPath =
+      next === 'admin' ? '/admin' : next === 'admin-login' ? '/admin/login' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setRoute(next);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const syncAdminPath = useCallback((targetPath: '/admin' | '/admin/login') => {
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({}, '', targetPath);
+    }
+    setRoute(targetPath === '/admin/login' ? 'admin-login' : 'admin');
+  }, []);
+
+  const scrollToSection = useCallback((sectionId: string) => {
+    if (sectionId === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const handleSelectService = useCallback(
+    (service: ServiceName) => {
+      setPreselectedService(service);
+      scrollToSection('contact');
+    },
+    [scrollToSection],
+  );
+
+  const handleStartSimilarProject = useCallback(
+    (projectTitle: string) => {
+      setReferenceNote(projectTitle);
+      scrollToSection('contact');
+    },
+    [scrollToSection],
+  );
+
+  if (route === 'admin' || route === 'admin-login') {
+    return (
+      <>
+        <MagneticCursor />
+        <AdminDashboard
+          currentRoute={route}
+          onRedirectAdminPath={syncAdminPath}
+          onBackToSite={() => navigateToRoute('home')}
+        />
+      </>
+    );
+  }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#050505] text-[#F5F1E8] selection:bg-[#C9A96E]/30 selection:text-[#F5F1E8]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#C9A96E] focus:text-[#050505] focus:rounded-sm focus:text-sm focus:font-medium"
-      >
-        Skip to main content
-      </a>
+    <div className="min-h-screen bg-[#F7F3E9] text-[#171923]">
+      {!preloaderDone && (
+        <PreloaderReveal onComplete={() => setPreloaderDone(true)} />
+      )}
+      <MagneticCursor />
 
-      <LuxuryCursor />
-      <OpeningReveal />
-      <Navbar />
+      {/* Persistent Lazy-Loaded 3D Retro Mouse Experience (Background Layer z-[5]) */}
+      <Suspense fallback={null}>
+        <RetroMouseScene />
+      </Suspense>
 
-      <main id="main-content">
-        <HeroSection />
+      <Navbar onNavigateSection={scrollToSection} />
 
-        <Suspense fallback={<SectionFallback />}>
-          <ServicesSection onSelectService={handleSelectService} />
-          <PortfolioSection onDiscussProject={handleDiscussProject} />
-          <AboutSection />
-          <ProcessSection />
-          <WhyChooseUsSection />
-          <ContactSection
-            preselectedProjectType={selectedServiceType}
-            preselectedReferenceNote={referenceProjectName}
-          />
-        </Suspense>
+      <main className="relative">
+        <HeroSection
+          onExploreWork={() => scrollToSection('work')}
+          onStartProject={() => scrollToSection('contact')}
+        />
+
+        <IntroSection />
+
+        <ServicesSection onSelectService={handleSelectService} />
+
+        <PortfolioSection onStartSimilarProject={handleStartSimilarProject} />
+
+        <AboutSection />
+
+        <ProcessSection onStartProject={() => scrollToSection('contact')} />
+
+        <ContactSection
+          preselectedService={preselectedService}
+          referenceNote={referenceNote}
+        />
       </main>
 
-      <Suspense fallback={null}>
-        <Footer />
-      </Suspense>
+      <Footer
+        onNavigateSection={scrollToSection}
+        onSelectService={handleSelectService}
+      />
+
+      <FloatingWhatsApp />
     </div>
   );
 }
+
+export default App;
