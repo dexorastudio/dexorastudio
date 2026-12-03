@@ -148,10 +148,10 @@ create policy "Authorized admins can read dexora attachments"
     )
   );
 
--- 6. Example: Authorize an existing Supabase Auth user as a DEXORA STUDIO admin
--- (After creating your user in Supabase Dashboard -> Authentication -> Users, run:)
--- insert into public.admin_users (user_id, email, role)
--- select id, email, 'owner'
--- from auth.users
--- where lower(email) = lower('studiodexora@gmail.com')
--- on conflict (user_id) do update set email = excluded.email;
+-- 6. Authorize DEXORA STUDIO administrator accounts present in auth.users
+insert into public.admin_users (user_id, email, role)
+select id, lower(email), 'owner'
+from auth.users
+where lower(email) in ('studiodexora@gmail.com', 'annustug2@gmail.com')
+on conflict (user_id) do update
+set email = excluded.email;

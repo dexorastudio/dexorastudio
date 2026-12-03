@@ -17,7 +17,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 const RetroMouseScene = lazy(() => import('./components/RetroMouseScene'));
 
 function parseAppRoute(pathname: string): 'home' | 'admin' | 'admin-login' {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const normalized = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
   if (normalized === '/admin/login') return 'admin-login';
   if (normalized === '/admin' || normalized.startsWith('/admin/')) return 'admin';
   return 'home';

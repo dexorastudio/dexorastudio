@@ -145,16 +145,21 @@ function createEphemeralAuthClient(): SupabaseClient | null {
   });
 }
 
+const DEFAULT_AUTHORIZED_ADMIN_EMAILS = [
+  'studiodexora@gmail.com',
+  'annustug2@gmail.com',
+] as const;
+
 function parseAdminEmailsAllowlist(): string[] {
   const raw = cleanEnvValue(process.env.ADMIN_EMAILS);
-  if (!raw) return [];
-  return Array.from(
-    new Set(
-      raw
+  const envEmails = raw
+    ? raw
         .split(',')
         .map((entry) => entry.trim().toLowerCase())
-        .filter((entry) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entry)),
-    ),
+        .filter((entry) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entry))
+    : [];
+  return Array.from(
+    new Set([...DEFAULT_AUTHORIZED_ADMIN_EMAILS, ...envEmails]),
   );
 }
 
@@ -528,7 +533,7 @@ function formatDatabaseInsertError(
   return `Unable to save inquiry (${errorMessage || 'database error'}).`;
 }
 
-async function startServer(): Promise<void> {
+export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
@@ -1382,6 +1387,12 @@ async function startServer(): Promise<void> {
     },
   );
 
+  return app;
+}
+
+async function startServer(): Promise<void> {
+  const app = createApiApp();
+
   // 6. Vite Middleware (Dev) or Static Assets + SPA Fallback (Prod)
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -1437,7 +1448,14 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start DEXORA STUDIO server:', err);
-  process.exit(1);
-});
+const isDirectEntry =
+  !process.env.VERCEL &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === __filename;
+
+if (isDirectEntry) {
+  startServer().catch((err) => {
+    console.error('Failed to start DEXORA STUDIO server:', err);
+    process.exit(1);
+  });
+}
