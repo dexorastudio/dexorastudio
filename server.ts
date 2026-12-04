@@ -97,7 +97,7 @@ function detectSupabaseKeyRole(key: string): SupabaseKeyRole {
 
 const STORAGE_BUCKET =
   cleanEnvValue(process.env.SUPABASE_STORAGE_BUCKET) || 'dexora-inquiries';
-const AGENCY_EMAIL = 'studiodexora@gmail.com';
+const AGENCY_EMAIL = 'hello@dexorastudio.xyz';
 
 // In-memory spam, login throttling & duplicate submission guards
 const rateLimitMap = new Map<string, number[]>();
@@ -146,7 +146,7 @@ function createEphemeralAuthClient(): SupabaseClient | null {
 }
 
 const DEFAULT_AUTHORIZED_ADMIN_EMAILS = [
-  'studiodexora@gmail.com',
+  'hello@dexorastudio.xyz',
   'annustug2@gmail.com',
 ] as const;
 
@@ -869,7 +869,7 @@ export function createApiApp(): express.Express {
         if (resend) {
           const fromEmail =
             cleanEnvValue(process.env.RESEND_FROM_EMAIL) ||
-            'DEXORA STUDIO <onboarding@resend.dev>';
+            'DEXORA STUDIO <hello@dexorastudio.xyz>';
 
           const safeHtml = `
             <div style="font-family: Arial, sans-serif; color: #171923; max-width: 640px; margin: 0 auto; background: #F7F3E9; padding: 28px; border: 2px solid #171923;">

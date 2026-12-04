@@ -73,7 +73,7 @@ export const AGENCY_CONFIG = {
   businessType: 'Creative Digital Agency',
   location: 'Pakistan · Serving International Brands',
   logoPath: '/assets/dexora-logo.svg',
-  email: 'studiodexora@gmail.com',
+  email: 'hello@dexorastudio.xyz',
   whatsappDisplay: '+92 311 107 6063',
   whatsappRaw: '+923111076063',
   whatsappUrl: 'https://wa.me/923111076063',

@@ -595,7 +595,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     </p>
                     <p className="mt-1">
                       {submitResult.emailDispatched
-                        ? 'Your project brief has been saved and dispatched to studiodexora@gmail.com. We will reply shortly via WhatsApp or email.'
+                        ? `Your project brief has been saved and dispatched to ${AGENCY_CONFIG.email}. We will reply shortly via WhatsApp or email.`
                         : 'Your project brief has been saved to the DEXORA STUDIO review queue. Our team will reach out shortly via email or WhatsApp.'}
                     </p>
                   </div>
