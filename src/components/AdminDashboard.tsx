@@ -14,6 +14,8 @@ import {
   Search,
   Server,
   ShieldCheck,
+  Trash2,
+  X,
 } from 'lucide-react';
 import {
   OFFICIAL_SERVICES,
@@ -129,6 +131,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [filterStatus, setFilterStatus] = useState('All');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<InquiryRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Redirect unauthenticated visitors on /admin -> /admin/login,
   // and authenticated admins on /admin/login -> /admin.
@@ -194,6 +202,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setInquiries([]);
       setDiagnostics(null);
       setSelectedId(null);
+      setPendingDelete(null);
+      setDeletingId(null);
+      setNotification(null);
       setListError(null);
       if (reason) {
         setAuthError(reason);
@@ -412,6 +423,95 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    if (!notification || notification.type !== 'success') return;
+    const timer = window.setTimeout(() => {
+      setNotification(null);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [notification]);
+
+  useEffect(() => {
+    if (!pendingDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deletingId) {
+        setPendingDelete(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDelete, deletingId]);
+
+  const requestDeleteInquiry = (row: InquiryRow) => {
+    if (deletingId) return;
+    setPendingDelete(row);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!token || !pendingDelete || deletingId) return;
+    const target = pendingDelete;
+    setDeletingId(target.id);
+    setNotification(null);
+    try {
+      const res = await fetch(
+        `/api/admin/inquiries/${encodeURIComponent(target.id)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      const contentType = res.headers.get('content-type') || '';
+      const rawText = await res.text();
+      let data: { ok?: boolean; deletedId?: string; error?: string } | null =
+        null;
+      if (rawText && contentType.includes('application/json')) {
+        try {
+          data = JSON.parse(rawText) as {
+            ok?: boolean;
+            deletedId?: string;
+            error?: string;
+          };
+        } catch {
+          data = null;
+        }
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        setPendingDelete(null);
+        clearSessionAndRedirect(
+          data?.error || 'Session expired. Please sign in again.',
+        );
+        return;
+      }
+
+      if (!res.ok || !data?.ok) {
+        setPendingDelete(null);
+        setNotification({
+          type: 'error',
+          message:
+            data?.error || `Failed to delete inquiry (HTTP ${res.status}).`,
+        });
+        return;
+      }
+
+      setInquiries((prev) => prev.filter((item) => item.id !== target.id));
+      setSelectedId((prev) => (prev === target.id ? null : prev));
+      setPendingDelete(null);
+      setNotification({
+        type: 'success',
+        message: 'Inquiry deleted permanently.',
+      });
+    } catch {
+      setPendingDelete(null);
+      setNotification({
+        type: 'error',
+        message: 'Network error while deleting inquiry. Please try again.',
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const filteredInquiries = useMemo(() => {
     const q = search.trim().toLowerCase();
     return inquiries.filter((row) => {
@@ -434,10 +534,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   }, [inquiries, search, filterType, filterStatus]);
 
-  const selectedInquiry =
-    filteredInquiries.find((i) => i.id === selectedId) ||
-    filteredInquiries[0] ||
-    null;
+  const selectedInquiry = selectedId
+    ? filteredInquiries.find((i) => i.id === selectedId) || null
+    : null;
 
   // Unauthenticated Admin Login Page (/admin/login)
   if (!token) {
@@ -712,6 +811,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
+        {/* Action Notification Banner */}
+        {notification && (
+          <div
+            role="status"
+            className={`rounded-xl border-[1.5px] px-4 py-3 flex items-center justify-between gap-3 text-sm ${
+              notification.type === 'success'
+                ? 'bg-[#FFE58A] border-[#171923] text-[#171923]'
+                : 'bg-red-50 border-red-700 text-red-900'
+            }`}
+          >
+            <div className="flex items-center gap-2 font-medium">
+              {notification.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-[#2455E8] shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+              )}
+              <span>{notification.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotification(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded hover:bg-black/10 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Search + Filters */}
         <div className="rounded-2xl bg-[#FFFFFF] border-[1.5px] border-[#171923] p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-6 relative">
@@ -779,41 +907,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   const selected = selectedInquiry?.id === row.id;
                   const emailBadge = row.email_status || 'Skipped';
                   return (
-                    <button
+                    <div
                       key={row.id}
-                      type="button"
-                      onClick={() => setSelectedId(row.id)}
-                      className={`w-full text-left p-4 transition-colors cursor-pointer ${
+                      className={`flex items-stretch transition-colors ${
                         selected ? 'bg-[#FFE58A]' : 'hover:bg-[#F7F3E9]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display font-bold text-base text-[#171923] truncate">
-                          {row.full_name}
-                        </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(row.id)}
+                        className="flex-1 min-w-0 text-left p-4 cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display font-bold text-base text-[#171923] truncate">
+                            {row.full_name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded-sm border border-[#171923] ${STATUS_STYLE[row.status]}`}
+                            >
+                              {row.status}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-1 font-mono text-[11px] text-[#2455E8] font-medium truncate">
+                          {row.project_type} · {row.budget}
+                        </p>
+                        <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-[#464B5E] tabular-nums">
+                          <span>{new Date(row.created_at).toLocaleString()}</span>
                           <span
-                            className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded-sm border border-[#171923] ${STATUS_STYLE[row.status]}`}
+                            className={`px-1.5 py-0.5 rounded border border-[#171923]/25 uppercase ${
+                              EMAIL_STATUS_STYLE[emailBadge] ||
+                              EMAIL_STATUS_STYLE.Skipped
+                            }`}
                           >
-                            {row.status}
+                            Email: {emailBadge}
                           </span>
                         </div>
-                      </div>
-                      <p className="mt-1 font-mono text-[11px] text-[#2455E8] font-medium truncate">
-                        {row.project_type} · {row.budget}
-                      </p>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-[#464B5E] tabular-nums">
-                        <span>{new Date(row.created_at).toLocaleString()}</span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded border border-[#171923]/25 uppercase ${
-                            EMAIL_STATUS_STYLE[emailBadge] ||
-                            EMAIL_STATUS_STYLE.Skipped
-                          }`}
+                      </button>
+                      <div className="pr-3 pt-3.5 flex items-start shrink-0">
+                        <button
+                          type="button"
+                          disabled={Boolean(deletingId)}
+                          onClick={() => requestDeleteInquiry(row)}
+                          aria-label={`Delete inquiry from ${row.full_name}`}
+                          title="Delete inquiry"
+                          className="p-1.5 rounded-md text-[#464B5E] hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-300 transition-colors cursor-pointer disabled:opacity-40"
                         >
-                          Email: {emailBadge}
-                        </span>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -844,31 +988,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="detail-status"
-                      className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#464B5E] mb-1"
+                  <div className="flex items-end gap-2.5">
+                    <div>
+                      <label
+                        htmlFor="detail-status"
+                        className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#464B5E] mb-1"
+                      >
+                        Status
+                      </label>
+                      <select
+                        id="detail-status"
+                        disabled={updatingId === selectedInquiry.id}
+                        value={selectedInquiry.status}
+                        onChange={(e) =>
+                          handleStatusChange(
+                            selectedInquiry.id,
+                            e.target.value as InquiryStatus,
+                          )
+                        }
+                        className="rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3 py-1.5 font-mono text-xs font-semibold"
+                      >
+                        {STATUS_OPTIONS.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(deletingId)}
+                      onClick={() => requestDeleteInquiry(selectedInquiry)}
+                      aria-label={`Delete inquiry from ${selectedInquiry.full_name}`}
+                      title="Delete inquiry"
+                      className="inline-flex items-center justify-center p-2 rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923]/30 text-[#464B5E] hover:text-red-600 hover:bg-red-50 hover:border-red-600 transition-colors cursor-pointer disabled:opacity-40"
                     >
-                      Status
-                    </label>
-                    <select
-                      id="detail-status"
-                      disabled={updatingId === selectedInquiry.id}
-                      value={selectedInquiry.status}
-                      onChange={(e) =>
-                        handleStatusChange(
-                          selectedInquiry.id,
-                          e.target.value as InquiryStatus,
-                        )
-                      }
-                      className="rounded-lg bg-[#F7F3E9] border-[1.5px] border-[#171923] px-3 py-1.5 font-mono text-xs font-semibold"
-                    >
-                      {STATUS_OPTIONS.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 
@@ -965,6 +1121,63 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {pendingDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-inquiry-title"
+          className="fixed inset-0 z-50 bg-[#171923]/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => {
+            if (!deletingId) setPendingDelete(null);
+          }}
+        >
+          <div
+            className="max-w-md w-full rounded-2xl bg-[#FFFFFF] border-[1.5px] border-[#171923] shadow-[8px_8px_0px_#171923] p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 border-[1.5px] border-red-600 flex items-center justify-center text-red-600 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  id="delete-inquiry-title"
+                  className="font-display text-xl font-extrabold text-[#171923]"
+                >
+                  Delete this inquiry permanently?
+                </h3>
+                <p className="mt-1.5 text-sm text-[#464B5E]">
+                  This action cannot be undone.
+                </p>
+                <p className="mt-2 font-mono text-xs text-[#171923] bg-[#F7F3E9] border border-[#171923]/20 rounded-lg px-3 py-2 truncate">
+                  {pendingDelete.full_name} · {pendingDelete.project_type}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={Boolean(deletingId)}
+                onClick={() => setPendingDelete(null)}
+                className="rounded-lg bg-[#F7F3E9] hover:bg-[#FFE58A] border-[1.5px] border-[#171923] px-4 py-2 font-mono text-xs font-semibold uppercase text-[#171923] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingId)}
+                onClick={handleConfirmDelete}
+                className="rounded-lg bg-red-600 hover:bg-red-700 border-[1.5px] border-[#171923] px-4 py-2 font-mono text-xs font-semibold uppercase text-[#FFFFFF] cursor-pointer disabled:opacity-60"
+              >
+                {deletingId === pendingDelete.id ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

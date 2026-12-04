@@ -1322,6 +1322,60 @@ export function createApiApp(): express.Express {
     },
   );
 
+  app.delete(
+    '/api/admin/inquiries/:id',
+    requireAdminAuth,
+    async (req: Request, res: Response) => {
+      const supabase = res.locals.supabaseAdmin as SupabaseClient;
+      const id = normalizeText(req.params.id, 64);
+
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          ok: false,
+          error: 'Invalid inquiry ID format.',
+        });
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('inquiries')
+        .delete()
+        .eq('id', id)
+        .select('id, attachment_path')
+        .maybeSingle();
+
+      if (error) {
+        console.error('[DEXORA][ADMIN] Failed to delete inquiry:', {
+          code: error.code,
+          message: error.message,
+        });
+        res.status(500).json({
+          ok: false,
+          error: `Failed to delete inquiry: ${error.message}`,
+        });
+        return;
+      }
+
+      if (!data) {
+        res.status(404).json({
+          ok: false,
+          error: 'Inquiry not found.',
+        });
+        return;
+      }
+
+      if (data.attachment_path) {
+        await supabase.storage
+          .from(STORAGE_BUCKET)
+          .remove([data.attachment_path])
+          .catch(() => {});
+      }
+
+      console.info(`[DEXORA][ADMIN] Inquiry deleted id=${data.id}`);
+      res.json({ ok: true, deletedId: data.id });
+    },
+  );
+
   app.get(
     '/api/admin/inquiries/:id/attachment',
     requireAdminAuth,
