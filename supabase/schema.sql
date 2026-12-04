@@ -152,6 +152,6 @@ create policy "Authorized admins can read dexora attachments"
 insert into public.admin_users (user_id, email, role)
 select id, lower(email), 'owner'
 from auth.users
-where lower(email) in ('hello@dexorastudio.xyz', 'annustug2@gmail.com')
+where lower(email) in ('studiodexora@gmail.com', 'annustug2@gmail.com')
 on conflict (user_id) do update
 set email = excluded.email;

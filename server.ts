@@ -146,7 +146,7 @@ function createEphemeralAuthClient(): SupabaseClient | null {
 }
 
 const DEFAULT_AUTHORIZED_ADMIN_EMAILS = [
-  'hello@dexorastudio.xyz',
+  'studiodexora@gmail.com',
   'annustug2@gmail.com',
 ] as const;
 
